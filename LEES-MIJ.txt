@@ -1,0 +1,53 @@
+INSPECTIE-APP — INSTALLATIE OP JE ANDROID TELEFOON
+====================================================
+
+Deze app werkt volledig offline en slaat niets in de cloud op — alles
+blijft op je eigen telefoon (via IndexedDB in de browser).
+
+OPTIE 1 — Snel starten (lokaal bestand, geen internet nodig)
+--------------------------------------------------------------
+1. Zet de hele map "inspectie-app" op je telefoon (bv. via een kabel,
+   Google Drive, of WhatsApp naar jezelf met de map als zip).
+2. Open "index.html" met Chrome op je telefoon.
+3. Tik rechtsboven op de drie puntjes → "Toevoegen aan startscherm".
+   Je krijgt dan een icoon op je telefoon dat de app opent.
+   Let op: in deze vorm werkt alles (invullen, foto's, PDF opslaan),
+   maar de "offline installatie" van de service worker werkt niet
+   volledig vanaf een lokaal bestand — dat is puur cosmetisch, de app
+   blijft normaal werken.
+
+OPTIE 2 — Als volwaardige installeerbare PWA (aanbevolen)
+--------------------------------------------------------------
+Voor de volledige ervaring (app-icoon, geen browserbalk, echt offline)
+moet de app via https gehost worden. De makkelijkste gratis manier:
+
+1. Maak een gratis GitHub-account (als je die nog niet hebt).
+2. Maak een nieuwe repository, bv. "inspectie-app".
+3. Upload alle bestanden uit deze map (index.html, manifest.json,
+   sw.js, icon-192.png, icon-512.png) naar die repository.
+4. Ga naar Settings → Pages → zet "Deploy from branch" aan op de
+   hoofdbranch.
+5. Je krijgt een link zoals: https://jouwnaam.github.io/inspectie-app/
+6. Open die link in Chrome op je Android telefoon → drie puntjes →
+   "App installeren". Nu heb je een echte, offline-werkende app.
+
+Ik kan je hier ook doorheen helpen als je een GitHub-account hebt.
+
+GEBRUIK
+--------------------------------------------------------------
+- "+ Nieuwe inspectie" start een concept-inspectie die je in 10
+  stappen doorloopt (woninggegevens, waarnemingen, metingen,
+  bewonersgedrag, ventilatie, verwarming, isolatie, conclusie,
+  aanbevelingen, foto's).
+- Bij de metingen wordt automatisch het dauwpunt berekend en krijg je
+  een waarschuwing als er condensatierisico is.
+- Je kunt tussentijds stoppen — concepten blijven bewaard en kun je
+  later hervatten.
+- Zodra je op "Inspectie afronden" tikt, wordt de status "Afgerond"
+  en wordt automatisch een PDF-rapport gegenereerd en gedownload
+  (via de downloadmap van je telefoon/browser).
+- Afgeronde inspecties kun je nog een keer als PDF opslaan via de
+  knop "PDF opnieuw opslaan".
+- Alle data (incl. foto's) blijft lokaal op je telefoon opgeslagen.
+  Verwijder je de browserdata/app, dan verlies je ook de inspecties
+  — maak dus op tijd de PDF's aan als vast archief.

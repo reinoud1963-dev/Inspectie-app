@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1E293B">
+<title>Vocht- en Schimmelinspectie</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F3F5F7;
+    --card:#FFFFFF;
+    --ink:#1E293B;
+    --ink-soft:#5B6B7C;
+    --line:#DFE5EA;
+    --teal:#2E9CA3;
+    --teal-dark:#1F6E73;
+    --amber:#D97706;
+    --amber-soft:#FDF0DC;
+    --red:#C2410C;
+    --danger:#B91C1C;
+    --radius:14px;
+    font-size:16px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    -webkit-tap-highlight-color:transparent;
+    overscroll-behavior-y:none;
+  }
+  h1,h2,h3,.display{font-family:'Space Grotesk',system-ui,sans-serif;}
+  #app{max-width:640px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+
+  /* Top bar */
+  .topbar{
+    position:sticky;top:0;z-index:20;
+    background:var(--ink);color:#fff;
+    padding:14px 16px calc(14px + env(safe-area-inset-top)) 16px;
+    padding-top:calc(14px + env(safe-area-inset-top));
+    display:flex;align-items:center;gap:10px;
+  }
+  .topbar .back{
+    background:none;border:none;color:#fff;font-size:22px;padding:4px 8px;cursor:pointer;line-height:1;
+  }
+  .topbar .title{font-size:17px;font-weight:600;flex:1;}
+  .topbar .sub{font-size:12px;color:#9FB2BF;font-weight:400;display:block;margin-top:1px;}
+  .badge-strip{height:4px;background:linear-gradient(90deg,var(--teal),var(--amber));}
+
+  .content{flex:1;padding:16px 16px 100px 16px;}
+
+  /* List screen */
+  .empty-state{
+    text-align:center;padding:56px 20px;color:var(--ink-soft);
+  }
+  .empty-state .glyph{font-size:40px;display:block;margin-bottom:10px;}
+  .insp-card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;
+    cursor:pointer;
+  }
+  .insp-card:active{background:#EEF2F4;}
+  .insp-main .addr{font-weight:600;font-size:15.5px;}
+  .insp-main .meta{font-size:12.5px;color:var(--ink-soft);margin-top:2px;}
+  .status-pill{
+    font-size:11px;font-weight:600;padding:4px 9px;border-radius:20px;white-space:nowrap;
+  }
+  .status-concept{background:var(--amber-soft);color:var(--amber);}
+  .status-afgerond{background:#E1F3EE;color:var(--teal-dark);}
+  .fab{
+    position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+    max-width:608px;width:calc(100% - 32px);
+    background:var(--teal);color:#fff;border:none;border-radius:999px;
+    padding:15px 20px;font-size:16px;font-weight:600;font-family:inherit;
+    box-shadow:0 6px 18px rgba(46,156,163,.35);cursor:pointer;
+  }
+  .fab:active{background:var(--teal-dark);}
+
+  /* Wizard */
+  .steps-track{display:flex;gap:4px;padding:12px 16px 0 16px;background:var(--ink);}
+  .steps-track .dot{flex:1;height:4px;border-radius:2px;background:#3A4A59;}
+  .steps-track .dot.done{background:var(--teal);}
+  .steps-track .dot.active{background:var(--amber);}
+
+  .section-card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px;margin-bottom:14px;
+  }
+  .section-eyebrow{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--teal-dark);font-weight:700;margin-bottom:4px;}
+  .section-title{font-size:19px;font-weight:600;margin:0 0 14px 0;}
+
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin-bottom:5px;}
+  .field .hint{font-size:11.5px;color:#8A97A3;margin-top:4px;}
+  input[type=text],input[type=number],input[type=date],textarea,select{
+    width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;
+    font-family:inherit;font-size:15px;color:var(--ink);background:#FBFCFD;
+  }
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--teal);background:#fff;}
+  textarea{min-height:70px;resize:vertical;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+  .choice-group{display:flex;gap:8px;flex-wrap:wrap;}
+  .choice-btn{
+    border:1.5px solid var(--line);background:#FBFCFD;color:var(--ink-soft);
+    padding:9px 14px;border-radius:10px;font-size:13.5px;font-weight:500;cursor:pointer;font-family:inherit;
+  }
+  .choice-btn.selected{background:var(--teal);border-color:var(--teal);color:#fff;}
+
+  .subcard{
+    border:1.5px dashed var(--line);border-radius:12px;padding:14px;margin-bottom:12px;position:relative;background:#FAFBFC;
+  }
+  .subcard .remove-item{
+    position:absolute;top:10px;right:10px;background:none;border:none;color:var(--danger);font-size:13px;font-weight:600;cursor:pointer;
+  }
+  .add-item-btn{
+    width:100%;padding:11px;border:1.5px dashed var(--teal);color:var(--teal-dark);background:#F0F9F9;
+    border-radius:10px;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit;
+  }
+
+  .dewpoint-result{
+    margin-top:10px;padding:10px 12px;border-radius:10px;font-size:13.5px;font-weight:600;
+  }
+  .dp-risk{background:var(--amber-soft);color:var(--amber);}
+  .dp-ok{background:#E1F3EE;color:var(--teal-dark);}
+
+  .photo-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+  .photo-thumb{width:72px;height:72px;border-radius:9px;overflow:hidden;position:relative;border:1px solid var(--line);}
+  .photo-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+  .photo-thumb .del{
+    position:absolute;top:2px;right:2px;background:rgba(0,0,0,.55);color:#fff;border:none;
+    width:18px;height:18px;border-radius:50%;font-size:11px;line-height:1;cursor:pointer;
+  }
+  .photo-add-btn{
+    width:72px;height:72px;border-radius:9px;border:1.5px dashed var(--teal);background:#F0F9F9;
+    color:var(--teal-dark);font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  }
+
+  .oorzaak-check{
+    display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);
+  }
+  .oorzaak-check:last-child{border-bottom:none;}
+  .oorzaak-check input{width:18px;height:18px;margin-top:2px;flex-shrink:0;}
+  .oorzaak-check .txt{font-size:14px;}
+  .oorzaak-check .txt b{display:block;font-size:14px;}
+  .oorzaak-check .txt span{color:var(--ink-soft);font-size:12.5px;}
+
+  /* Bottom nav */
+  .bottom-nav{
+    position:fixed;bottom:0;left:0;right:0;z-index:20;
+    background:#fff;border-top:1px solid var(--line);
+    padding:10px 16px calc(10px + env(safe-area-inset-bottom)) 16px;
+    display:flex;gap:10px;
+  }
+  .bottom-nav-inner{max-width:640px;margin:0 auto;display:flex;gap:10px;width:100%;}
+  .btn{
+    flex:1;padding:13px;border-radius:11px;font-size:15px;font-weight:600;border:none;cursor:pointer;font-family:inherit;
+  }
+  .btn-ghost{background:#F0F2F4;color:var(--ink);}
+  .btn-primary{background:var(--teal);color:#fff;}
+  .btn-finish{background:var(--amber);color:#fff;}
+  .btn-danger-outline{background:#fff;border:1.5px solid var(--danger);color:var(--danger);}
+
+  .view-mode .section-card input,.view-mode .section-card textarea,.view-mode .section-card select{
+    background:#F5F7F8;color:var(--ink-soft);
+  }
+
+  .toast{
+    position:fixed;bottom:90px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:13.5px;
+    z-index:50;opacity:0;transition:opacity .25s;pointer-events:none;
+  }
+  .toast.show{opacity:1;}
+
+  .detail-actions{display:flex;gap:10px;margin-bottom:16px;}
+  .detail-actions .btn{flex:none;padding:10px 16px;font-size:13.5px;}
+
+  ::selection{background:var(--teal);color:#fff;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+/* ===================== IndexedDB laag ===================== */
+const DB_NAME = "inspectie-db";
+const STORE = "inspecties";
+function openDB(){
+  return new Promise((resolve,reject)=>{
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = (e)=>{
+      const db = e.target.result;
+      if(!db.objectStoreNames.contains(STORE)){
+        db.createObjectStore(STORE, {keyPath:"id"});
+      }
+    };
+    req.onsuccess = ()=>resolve(req.result);
+    req.onerror = ()=>reject(req.error);
+  });
+}
+async function dbPut(obj){
+  const db = await openDB();
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction(STORE,"readwrite");
+    tx.objectStore(STORE).put(obj);
+    tx.oncomplete = ()=>resolve();
+    tx.onerror = ()=>reject(tx.error);
+  });
+}
+async function dbGetAll(){
+  const db = await openDB();
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction(STORE,"readonly");
+    const req = tx.objectStore(STORE).getAll();
+    req.onsuccess = ()=>resolve(req.result);
+    req.onerror = ()=>reject(req.error);
+  });
+}
+async function dbDelete(id){
+  const db = await openDB();
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction(STORE,"readwrite");
+    tx.objectStore(STORE).delete(id);
+    tx.oncomplete = ()=>resolve();
+    tx.onerror = ()=>reject(tx.error);
+  });
+}
+
+/* ===================== Helpers ===================== */
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function fmtDate(iso){
+  if(!iso) return "";
+  const d = new Date(iso);
+  return d.toLocaleDateString("nl-NL",{day:"2-digit",month:"2-digit",year:"numeric"});
+}
+function showToast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=>t.classList.remove("show"),1800);
+}
+function getByPath(obj, path){
+  return path.split(".").reduce((o,k)=> (o==null?undefined:o[k]), obj);
+}
+function setByPath(obj, path, value){
+  const keys = path.split(".");
+  let o = obj;
+  for(let i=0;i<keys.length-1;i++){
+    const k = keys[i];
+    if(o[k]==null) o[k] = /^\d+$/.test(keys[i+1]) ? [] : {};
+    o = o[k];
+  }
+  o[keys[keys.length-1]] = value;
+}
+function dauwpunt(T, RV){
+  if(T==null || RV==null || isNaN(T) || isNaN(RV) || RV<=0) return null;
+  const a = Math.log(RV/100) + (17.62*T)/(243.12+T);
+  return (243.12*a)/(17.62-a);
+}
+function compressImage(file, maxDim=1280, quality=0.72){
+  return new Promise((resolve,reject)=>{
+    const img = new Image();
+    const reader = new FileReader();
+    reader.onload = ()=>{ img.src = reader.result; };
+    reader.onerror = reject;
+    img.onload = ()=>{
+      let {width,height} = img;
+      if(width>height && width>maxDim){ height = height*(maxDim/width); width=maxDim; }
+      else if(height>maxDim){ width = width*(maxDim/height); height=maxDim; }
+      const canvas = document.createElement("canvas");
+      canvas.width = width; canvas.height = height;
+      canvas.getContext("2d").drawImage(img,0,0,width,height);
+      resolve(canvas.toDataURL("image/jpeg", quality));
+    };
+    img.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ===================== State ===================== */
+let state = {
+  screen: "list",      // list | wizard | detail
+  inspections: [],
+  currentId: null,
+  step: 0
+};
+
+function blankInspection(){
+  return {
+    id: uid(),
+    status: "concept",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    algemeen: { adres:"", datum:new Date().toISOString().slice(0,10), inspecteur:"", type_woning:"", bouwjaar:"", renovaties:"" },
+    waarnemingen: [],
+    metingen: [],
+    bewoners: { luchten_freq:"", roosters:"", mech_ventilatie:"", wasgoed:"", koken:"", verwarming_type:"", instelling_dag:"", instelling_nacht:"", gelijkmatig:"", meubels_muur:"", gebruik_opm:"" },
+    ventilatiesysteem: { type:"", functioneert:"", onderhoud:"" },
+    verwarming: { type:"", efficient:"", warmteverdeling:"" },
+    isolatie: { dak:"", muur:"", vloer:"", beglazing:"", koudebruggen:"" },
+    conclusie: { oorzaken:[], toelichting:"" },
+    aanbevelingen: { direct:"", technisch:"", bouwkundig:"", schimmelverwijdering:"", vervolgonderzoek:"", monitoring:"" },
+    bijlage_fotos: []
+  };
+}
+
+const STEP_TITLES = [
+  "Woninggegevens","Waarnemingen","Metingen","Bewonersgedrag",
+  "Ventilatiesysteem","Verwarming","Isolatie","Conclusie","Aanbevelingen","Foto's & afronden"
+];
+
+function currentInspection(){
+  return state.inspections.find(i=>i.id===state.currentId);
+}
+
+async function persistCurrent(){
+  const insp = currentInspection();
+  if(!insp) return;
+  insp.updatedAt = new Date().toISOString();
+  await dbPut(insp);
+}
+
+/* ===================== Init ===================== */
+async function init(){
+  state.inspections = await dbGetAll();
+  state.inspections.sort((a,b)=> new Date(b.updatedAt)-new Date(a.updatedAt));
+  render();
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  }
+}
+
+/* ===================== Render router ===================== */
+function render(){
+  const app = document.getElementById("app");
+  if(state.screen==="list") app.innerHTML = renderList();
+  else if(state.screen==="wizard") app.innerHTML = renderWizard();
+  else if(state.screen==="detail") app.innerHTML = renderDetail();
+  bindGlobalEvents();
+}
+
+/* ===================== List screen ===================== */
+function renderList(){
+  const items = state.inspections;
+  let cards = "";
+  if(items.length===0){
+    cards = `<div class="empty-state"><span class="glyph">🏚️</span>Nog geen inspecties.<br>Start je eerste inspectie hieronder.</div>`;
+  } else {
+    cards = items.map(i=>{
+      const pill = i.status==="afgerond"
+        ? `<span class="status-pill status-afgerond">Afgerond</span>`
+        : `<span class="status-pill status-concept">Concept</span>`;
+      return `
+        <div class="insp-card" data-open="${i.id}">
+          <div class="insp-main">
+            <div class="addr">${escapeHtml(i.algemeen.adres || "(geen adres ingevuld)")}</div>
+            <div class="meta">${fmtDate(i.algemeen.datum)} · gewijzigd ${fmtDate(i.updatedAt)}</div>
+          </div>
+          ${pill}
+        </div>`;
+    }).join("");
+  }
+  return `
+    <div class="topbar">
+      <div class="title">Vocht &amp; Schimmel<span class="sub">Inspectietool</span></div>
+    </div>
+    <div class="badge-strip"></div>
+    <div class="content">${cards}</div>
+    <button class="fab" id="new-insp-btn">+ Nieuwe inspectie</button>
+  `;
+}
+
+/* ===================== Detail screen (afgeronde inspectie bekijken) ===================== */
+function renderDetail(){
+  const insp = currentInspection();
+  if(!insp){ state.screen="list"; return renderList(); }
+  return `
+    <div class="topbar">
+      <button class="back" data-back-to-list>‹</button>
+      <div class="title">${escapeHtml(insp.algemeen.adres || "Inspectie")}<span class="sub">${insp.status==="afgerond"?"Afgerond":"Concept"} · ${fmtDate(insp.algemeen.datum)}</span></div>
+    </div>
+    <div class="badge-strip"></div>
+    <div class="content view-mode">
+      <div class="detail-actions">
+        ${insp.status==="concept" ? `<button class="btn btn-primary" data-continue="${insp.id}">Verder invullen</button>` : `<button class="btn btn-primary" data-pdf="${insp.id}">📄 PDF opnieuw opslaan</button>`}
+        <button class="btn btn-danger-outline" data-delete="${insp.id}">Verwijderen</button>
+      </div>
+      ${STEP_TITLES.map((t,idx)=>renderSectionReadonly(insp, idx)).join("")}
+    </div>
+  `;
+}
+function renderSectionReadonly(insp, idx){
+  // reuse the same section body renderer but without input binding relevance (still uses inputs, just visually muted via .view-mode)
+  return renderSectionBody(insp, idx, true);
+}
+
+/* ===================== Wizard screen ===================== */
+function renderWizard(){
+  const insp = currentInspection();
+  if(!insp){ state.screen="list"; return renderList(); }
+  const dots = STEP_TITLES.map((_,idx)=>{
+    let cls = "dot";
+    if(idx < state.step) cls += " done";
+    if(idx === state.step) cls += " active";
+    return `<div class="${cls}"></div>`;
+  }).join("");
+  const isLast = state.step === STEP_TITLES.length-1;
+  return `
+    <div class="topbar">
+      <button class="back" data-exit-wizard>‹</button>
+      <div class="title">${escapeHtml(insp.algemeen.adres || "Nieuwe inspectie")}<span class="sub">Stap ${state.step+1} van ${STEP_TITLES.length} · ${STEP_TITLES[state.step]}</span></div>
+    </div>
+    <div class="steps-track">${dots}</div>
+    <div class="content">
+      ${renderSectionBody(insp, state.step, false)}
+    </div>
+    <div class="bottom-nav"><div class="bottom-nav-inner">
+      ${state.step>0 ? `<button class="btn btn-ghost" data-prev>Vorige</button>` : `<button class="btn btn-ghost" data-exit-wizard>Later verder</button>`}
+      ${isLast ? `<button class="btn btn-finish" data-finish>Inspectie afronden</button>` : `<button class="btn btn-primary" data-next>Volgende</button>`}
+    </div></div>
+  `;
+}
+
+/* ===================== Section body builders ===================== */
+function field(label, path, value, opts={}){
+  const type = opts.type || "text";
+  const disabled = opts.disabled ? "disabled" : "";
+  const hint = opts.hint ? `<div class="hint">${opts.hint}</div>` : "";
+  const v = value==null? "" : value;
+  if(type==="textarea"){
+    return `<div class="field"><label>${label}</label><textarea data-path="${path}" ${disabled}>${escapeHtml(v)}</textarea>${hint}</div>`;
+  }
+  return `<div class="field"><label>${label}</label><input type="${type}" data-path="${path}" value="${escapeHtml(String(v))}" ${disabled}>${hint}</div>`;
+}
+function choiceField(label, path, options, value){
+  const btns = options.map(o=>{
+    const sel = (value===o) ? "selected" : "";
+    return `<button type="button" class="choice-btn ${sel}" data-choice-path="${path}" data-choice-val="${escapeAttr(o)}">${o}</button>`;
+  }).join("");
+  return `<div class="field"><label>${label}</label><div class="choice-group">${btns}</div></div>`;
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function escapeAttr(s){ return escapeHtml(s); }
+
+function sectionWrap(eyebrow, title, inner){
+  return `<div class="section-card"><div class="section-eyebrow">${eyebrow}</div><h2 class="section-title">${title}</h2>${inner}</div>`;
+}
+
+function renderSectionBody(insp, idx, readonly){
+  const d = ["text","number","date","textarea"]; // unused, placeholder
+  switch(idx){
+    case 0: return sectionWrap("1","Algemene woninggegevens", `
+      ${field("Adres","algemeen.adres",insp.algemeen.adres,{disabled:readonly})}
+      ${field("Datum van inspectie","algemeen.datum",insp.algemeen.datum,{type:"date",disabled:readonly})}
+      ${field("Naam inspecteur","algemeen.inspecteur",insp.algemeen.inspecteur,{disabled:readonly})}
+      <div class="row2">
+        ${field("Type woning","algemeen.type_woning",insp.algemeen.type_woning,{disabled:readonly,hint:"bv. appartement, eengezinswoning"})}
+        ${field("Bouwjaar","algemeen.bouwjaar",insp.algemeen.bouwjaar,{type:"number",disabled:readonly})}
+      </div>
+      ${field("Recente renovaties/aanpassingen","algemeen.renovaties",insp.algemeen.renovaties,{type:"textarea",disabled:readonly,hint:"bv. nieuwe ramen, spouwmuurisolatie"})}
+    `);
+    case 1: return sectionWrap("2","Waargenomen problematiek", `
+      ${insp.waarnemingen.map((w,i)=>renderWaarneming(w,i,readonly)).join("")}
+      ${readonly? "" : `<button type="button" class="add-item-btn" data-add-waarneming>+ Waarneming toevoegen</button>`}
+      ${insp.waarnemingen.length===0 && readonly ? `<div class="hint">Geen waarnemingen geregistreerd.</div>` : ""}
+    `);
+    case 2: return sectionWrap("3","Meetresultaten", `
+      ${insp.metingen.map((m,i)=>renderMeting(m,i,readonly)).join("")}
+      ${readonly? "" : `<button type="button" class="add-item-btn" data-add-meting>+ Meetlocatie toevoegen</button>`}
+      ${insp.metingen.length===0 && readonly ? `<div class="hint">Geen metingen geregistreerd.</div>` : ""}
+    `);
+    case 3: return sectionWrap("4","Analyse bewonersgedrag", `
+      <h3 style="font-size:14px;color:var(--ink-soft);margin:0 0 8px 0;">Ventilatiegedrag</h3>
+      ${field("Frequentie/duur luchten","bewoners.luchten_freq",insp.bewoners.luchten_freq,{disabled:readonly,hint:"bv. 1x per dag, 10 min"})}
+      ${choiceField("Ventilatieroosters","bewoners.roosters",["Altijd open","Deels open","Meestal gesloten","Niet aanwezig"],insp.bewoners.roosters)}
+      ${choiceField("Mechanische ventilatie (badkamer/keuken)","bewoners.mech_ventilatie",["Altijd gebruikt","Soms gebruikt","Nooit gebruikt","Niet aanwezig"],insp.bewoners.mech_ventilatie)}
+      ${choiceField("Wasgoed drogen binnenshuis","bewoners.wasgoed",["Ja, regelmatig","Soms","Nee"],insp.bewoners.wasgoed)}
+      ${choiceField("Koken met afzuigkap","bewoners.koken",["Altijd","Soms","Nooit"],insp.bewoners.koken)}
+      <h3 style="font-size:14px;color:var(--ink-soft);margin:16px 0 8px 0;">Verwarmingsgedrag</h3>
+      ${field("Type verwarming","bewoners.verwarming_type",insp.bewoners.verwarming_type,{disabled:readonly,hint:"bv. CV met radiatoren"})}
+      <div class="row2">
+        ${field("Instelling dag (°C)","bewoners.instelling_dag",insp.bewoners.instelling_dag,{type:"number",disabled:readonly})}
+        ${field("Instelling nacht (°C)","bewoners.instelling_nacht",insp.bewoners.instelling_nacht,{type:"number",disabled:readonly})}
+      </div>
+      ${choiceField("Gelijkmatig verwarmd","bewoners.gelijkmatig",["Ja","Nee, sommige ruimtes minder"],insp.bewoners.gelijkmatig)}
+      <h3 style="font-size:14px;color:var(--ink-soft);margin:16px 0 8px 0;">Gebruik van ruimtes</h3>
+      ${choiceField("Meubilair tegen buitenmuur","bewoners.meubels_muur",["Ja","Nee"],insp.bewoners.meubels_muur)}
+      ${field("Overige opmerkingen gebruik ruimtes","bewoners.gebruik_opm",insp.bewoners.gebruik_opm,{type:"textarea",disabled:readonly})}
+    `);
+    case 4: return sectionWrap("5","Analyse ventilatiesysteem", `
+      ${choiceField("Type ventilatie","ventilatiesysteem.type",["Natuurlijk (roosters)","Mechanisch","Hybride/WTW"],insp.ventilatiesysteem.type)}
+      ${choiceField("Functioneert het systeem naar behoren","ventilatiesysteem.functioneert",["Ja","Deels","Nee","Niet aanwezig"],insp.ventilatiesysteem.functioneert)}
+      ${field("Onderhoud / staat van het systeem","ventilatiesysteem.onderhoud",insp.ventilatiesysteem.onderhoud,{type:"textarea",disabled:readonly,hint:"bv. verstopping, vervuiling, laatste onderhoudsdatum"})}
+    `);
+    case 5: return sectionWrap("6","Analyse verwarming", `
+      ${field("Type verwarmingssysteem","verwarming.type",insp.verwarming.type,{disabled:readonly})}
+      ${choiceField("Efficiëntie / recent onderhoud","verwarming.efficient",["Goed","Matig","Slecht/onbekend"],insp.verwarming.efficient)}
+      ${field("Warmteverdeling","verwarming.warmteverdeling",insp.verwarming.warmteverdeling,{type:"textarea",disabled:readonly,hint:"bv. sommige radiatoren worden minder warm"})}
+    `);
+    case 6: return sectionWrap("7","Analyse isolatie", `
+      ${field("Dakisolatie","isolatie.dak",insp.isolatie.dak,{disabled:readonly,hint:"type, dikte, aanwezigheid"})}
+      ${field("Muurisolatie","isolatie.muur",insp.isolatie.muur,{disabled:readonly,hint:"spouwmuur / voorzetwand"})}
+      ${field("Vloerisolatie","isolatie.vloer",insp.isolatie.vloer,{disabled:readonly})}
+      ${choiceField("Beglazing","isolatie.beglazing",["Enkel","Dubbel","HR++/HR+++"],insp.isolatie.beglazing)}
+      ${field("Koudebruggen","isolatie.koudebruggen",insp.isolatie.koudebruggen,{type:"textarea",disabled:readonly,hint:"bv. balkonaansluiting, raamkozijnen"})}
+    `);
+    case 7: return sectionWrap("8","Conclusie: mogelijke oorzaken", renderConclusie(insp,readonly));
+    case 8: return sectionWrap("9","Aanbevelingen en vervolgstappen", `
+      ${field("Directe maatregelen (bewoner)","aanbevelingen.direct",insp.aanbevelingen.direct,{type:"textarea",disabled:readonly,hint:"ventilatie, wasgoed, verwarming, meubels"})}
+      ${field("Technische aanpassingen","aanbevelingen.technisch",insp.aanbevelingen.technisch,{type:"textarea",disabled:readonly,hint:"ventilatiesysteem, verwarming, isolatie"})}
+      ${field("Bouwkundige herstelwerkzaamheden","aanbevelingen.bouwkundig",insp.aanbevelingen.bouwkundig,{type:"textarea",disabled:readonly})}
+      ${field("Schimmelverwijdering advies","aanbevelingen.schimmelverwijdering",insp.aanbevelingen.schimmelverwijdering,{type:"textarea",disabled:readonly})}
+      ${field("Vervolgonderzoek nodig","aanbevelingen.vervolgonderzoek",insp.aanbevelingen.vervolgonderzoek,{type:"textarea",disabled:readonly,hint:"bv. gespecialiseerd vochtbestrijder/bouwkundige"})}
+      ${field("Monitoring na aanpassingen","aanbevelingen.monitoring",insp.aanbevelingen.monitoring,{type:"textarea",disabled:readonly})}
+    `);
+    case 9: return sectionWrap("10","Foto's & bijlagen", `
+      <div class="photo-row">
+        ${insp.bijlage_fotos.map((src,i)=>`
+          <div class="photo-thumb"><img src="${src}">${readonly?"":`<button class="del" data-del-bijlage="${i}">×</button>`}</div>
+        `).join("")}
+        ${readonly?"":`<label class="photo-add-btn">+<input type="file" accept="image/*" capture="environment" multiple style="display:none" data-photo-target="bijlage"></label>`}
+      </div>
+      <div class="hint" style="margin-top:10px;">Deze foto's worden toegevoegd als bijlage in het PDF-rapport.</div>
+    `);
+    default: return "";
+  }
+}
+
+function renderWaarneming(w,i,readonly){
+  return `
+    <div class="subcard">
+      ${readonly?"":`<button type="button" class="remove-item" data-remove-waarneming="${i}">Verwijder</button>`}
+      ${choiceField(`Type waarneming #${i+1}`,`waarnemingen.${i}.type`,["Schimmel","Vocht","Geur","Condensatie"],w.type)}
+      ${field("Locatie","waarnemingen."+i+".locatie",w.locatie,{disabled:readonly,hint:"bv. noordelijke muur slaapkamer"})}
+      ${field("Beschrijving","waarnemingen."+i+".beschrijving",w.beschrijving,{type:"textarea",disabled:readonly,hint:"kleur, aard, uiterlijk"})}
+      ${field("Geschatte oppervlakte","waarnemingen."+i+".oppervlakte",w.oppervlakte,{disabled:readonly,hint:"bv. 0,5 m²"})}
+      <div class="photo-row">
+        ${w.fotos.map((src,pi)=>`
+          <div class="photo-thumb"><img src="${src}">${readonly?"":`<button class="del" data-del-waarneming-foto="${i}:${pi}">×</button>`}</div>
+        `).join("")}
+        ${readonly?"":`<label class="photo-add-btn">+<input type="file" accept="image/*" capture="environment" multiple style="display:none" data-photo-target="waarneming:${i}"></label>`}
+      </div>
+    </div>
+  `;
+}
+function renderMeting(m,i,readonly){
+  const dp = dauwpunt(parseFloat(m.ruimtetemp), parseFloat(m.rv));
+  let dpHtml = "";
+  if(dp!=null && m.temp_schimmelplek!==""){
+    const tOpp = parseFloat(m.temp_schimmelplek);
+    const risk = !isNaN(tOpp) && tOpp <= dp;
+    dpHtml = `<div class="dewpoint-result ${risk?'dp-risk':'dp-ok'}">
+      Berekend dauwpunt: ${dp.toFixed(1)}°C — ${risk? "⚠️ oppervlaktetemp. is gelijk aan/lager dan dauwpunt: condensatierisico" : "oppervlaktetemp. ligt boven dauwpunt"}
+    </div>`;
+  }
+  return `
+    <div class="subcard">
+      ${readonly?"":`<button type="button" class="remove-item" data-remove-meting="${i}">Verwijder</button>`}
+      ${field("Meetlocatie","metingen."+i+".locatie",m.locatie,{disabled:readonly})}
+      <div class="row2">
+        ${field("Temp. schimmelplek (°C)","metingen."+i+".temp_schimmelplek",m.temp_schimmelplek,{type:"number",disabled:readonly})}
+        ${field("Temp. muur schimmelvrij (°C)","metingen."+i+".temp_muur_vrij",m.temp_muur_vrij,{type:"number",disabled:readonly})}
+      </div>
+      <div class="row2">
+        ${field("Temp. raam/kozijn (°C)","metingen."+i+".temp_raam",m.temp_raam,{type:"number",disabled:readonly})}
+        ${field("Ruimtetemperatuur (°C)","metingen."+i+".ruimtetemp",m.ruimtetemp,{type:"number",disabled:readonly})}
+      </div>
+      ${field("Relatieve vochtigheid (%)","metingen."+i+".rv",m.rv,{type:"number",disabled:readonly})}
+      ${dpHtml}
+    </div>
+  `;
+}
+function renderConclusie(insp, readonly){
+  const opties = [
+    {key:"condensatie", label:"Condensatie door te hoge RV", sub:"onvoldoende ventilatie en/of te veel vochtproductie"},
+    {key:"isolatie", label:"Slechte isolatie / koudebruggen", sub:"koude oppervlakken waar condensatie sneller optreedt"},
+    {key:"bouwkundig", label:"Bouwkundige gebreken", sub:"optrekkend/doorslaand vocht, lekkages"},
+    {key:"combinatie", label:"Combinatie van factoren", sub:"meerdere oorzaken samen"}
+  ];
+  const rows = opties.map(o=>{
+    const checked = insp.conclusie.oorzaken.includes(o.key) ? "checked" : "";
+    const dis = readonly ? "disabled" : "";
+    return `<div class="oorzaak-check">
+      <input type="checkbox" data-oorzaak="${o.key}" ${checked} ${dis}>
+      <div class="txt"><b>${o.label}</b><span>${o.sub}</span></div>
+    </div>`;
+  }).join("");
+  return `${rows}${field("Toelichting op de conclusie","conclusie.toelichting",insp.conclusie.toelichting,{type:"textarea",disabled:readonly,hint:"koppel de metingen en observaties aan elkaar"})}`;
+}
+
+/* ===================== Events ===================== */
+function bindGlobalEvents(){
+  const app = document.getElementById("app");
+
+  const newBtn = document.getElementById("new-insp-btn");
+  if(newBtn) newBtn.addEventListener("click", async ()=>{
+    const insp = blankInspection();
+    state.inspections.unshift(insp);
+    await dbPut(insp);
+    state.currentId = insp.id;
+    state.step = 0;
+    state.screen = "wizard";
+    render();
+  });
+
+  app.querySelectorAll("[data-open]").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      const id = el.getAttribute("data-open");
+      const insp = state.inspections.find(i=>i.id===id);
+      state.currentId = id;
+      if(insp.status==="concept"){ state.screen="wizard"; state.step=0; }
+      else { state.screen="detail"; }
+      render();
+    });
+  });
+
+  const backBtn = app.querySelector("[data-back-to-list]");
+  if(backBtn) backBtn.addEventListener("click", ()=>{ state.screen="list"; state.currentId=null; render(); });
+
+  const exitWizard = app.querySelector("[data-exit-wizard]");
+  if(exitWizard) exitWizard.addEventListener("click", async ()=>{ await persistCurrent(); state.inspections.sort((a,b)=> new Date(b.updatedAt)-new Date(a.updatedAt)); state.screen="list"; state.currentId=null; render(); });
+
+  const contBtn = app.querySelector("[data-continue]");
+  if(contBtn) contBtn.addEventListener("click", ()=>{ state.step=0; state.screen="wizard"; render(); });
+
+  const delBtn = app.querySelector("[data-delete]");
+  if(delBtn) delBtn.addEventListener("click", async ()=>{
+    if(confirm("Deze inspectie definitief verwijderen?")){
+      const id = delBtn.getAttribute("data-delete");
+      await dbDelete(id);
+      state.inspections = state.inspections.filter(i=>i.id!==id);
+      state.screen="list"; state.currentId=null; render();
+    }
+  });
+
+  const pdfBtn = app.querySelector("[data-pdf]");
+  if(pdfBtn) pdfBtn.addEventListener("click", ()=>{
+    const id = pdfBtn.getAttribute("data-pdf");
+    const insp = state.inspections.find(i=>i.id===id);
+    generatePdf(insp);
+  });
+
+  const prevBtn = app.querySelector("[data-prev]");
+  if(prevBtn) prevBtn.addEventListener("click", async ()=>{ await persistCurrent(); state.step--; render(); });
+
+  const nextBtn = app.querySelector("[data-next]");
+  if(nextBtn) nextBtn.addEventListener("click", async ()=>{ await persistCurrent(); state.step++; render(); });
+
+  const finishBtn = app.querySelector("[data-finish]");
+  if(finishBtn) finishBtn.addEventListener("click", async ()=>{
+    const insp = currentInspection();
+    if(!insp.algemeen.adres){
+      showToast("Vul minimaal het adres in (stap 1)");
+      return;
+    }
+    insp.status = "afgerond";
+    await persistCurrent();
+    showToast("Inspectie afgerond — PDF wordt opgeslagen…");
+    await generatePdf(insp);
+    state.inspections.sort((a,b)=> new Date(b.updatedAt)-new Date(a.updatedAt));
+    state.screen="detail"; render();
+  });
+
+  // add/remove dynamic items
+  const addW = app.querySelector("[data-add-waarneming]");
+  if(addW) addW.addEventListener("click", async ()=>{
+    currentInspection().waarnemingen.push({type:"Schimmel",locatie:"",beschrijving:"",oppervlakte:"",fotos:[]});
+    await persistCurrent(); render();
+  });
+  app.querySelectorAll("[data-remove-waarneming]").forEach(el=>{
+    el.addEventListener("click", async ()=>{
+      const i = parseInt(el.getAttribute("data-remove-waarneming"));
+      currentInspection().waarnemingen.splice(i,1);
+      await persistCurrent(); render();
+    });
+  });
+  const addM = app.querySelector("[data-add-meting]");
+  if(addM) addM.addEventListener("click", async ()=>{
+    currentInspection().metingen.push({locatie:"",temp_schimmelplek:"",temp_muur_vrij:"",temp_raam:"",ruimtetemp:"",rv:""});
+    await persistCurrent(); render();
+  });
+  app.querySelectorAll("[data-remove-meting]").forEach(el=>{
+    el.addEventListener("click", async ()=>{
+      const i = parseInt(el.getAttribute("data-remove-meting"));
+      currentInspection().metingen.splice(i,1);
+      await persistCurrent(); render();
+    });
+  });
+
+  // text/number/date/textarea inputs -> live bind (on input) + persist (on blur/change)
+  app.querySelectorAll("[data-path]").forEach(el=>{
+    el.addEventListener("input", ()=>{
+      const insp = currentInspection();
+      if(!insp) return;
+      setByPath(insp, el.getAttribute("data-path"), el.value);
+      // live-update dewpoint / header without full re-render for text fields to keep focus
+      if(el.getAttribute("data-path").includes("metingen")){
+        // re-render only on blur to avoid focus loss; dewpoint recalculated then
+      }
+    });
+    el.addEventListener("blur", async ()=>{
+      await persistCurrent();
+      if(el.getAttribute("data-path").includes("metingen") || el.getAttribute("data-path")==="algemeen.adres"){
+        render();
+      }
+    });
+  });
+
+  // choice buttons
+  app.querySelectorAll("[data-choice-path]").forEach(el=>{
+    el.addEventListener("click", async ()=>{
+      const path = el.getAttribute("data-choice-path");
+      const val = el.getAttribute("data-choice-val");
+      const insp = currentInspection();
+      const cur = getByPath(insp, path);
+      setByPath(insp, path, cur===val ? "" : val);
+      await persistCurrent();
+      render();
+    });
+  });
+
+  // conclusie checkboxes
+  app.querySelectorAll("[data-oorzaak]").forEach(el=>{
+    el.addEventListener("change", async ()=>{
+      const key = el.getAttribute("data-oorzaak");
+      const insp = currentInspection();
+      const arr = insp.conclusie.oorzaken;
+      const idx = arr.indexOf(key);
+      if(el.checked && idx===-1) arr.push(key);
+      if(!el.checked && idx!==-1) arr.splice(idx,1);
+      await persistCurrent();
+    });
+  });
+
+  // photo inputs
+  app.querySelectorAll("[data-photo-target]").forEach(el=>{
+    el.addEventListener("change", async (e)=>{
+      const target = el.getAttribute("data-photo-target");
+      const files = Array.from(e.target.files || []);
+      if(files.length===0) return;
+      showToast("Foto's verwerken…");
+      const insp = currentInspection();
+      for(const f of files){
+        try{
+          const dataUrl = await compressImage(f);
+          if(target==="bijlage") insp.bijlage_fotos.push(dataUrl);
+          else{
+            const idx = parseInt(target.split(":")[1]);
+            insp.waarnemingen[idx].fotos.push(dataUrl);
+          }
+        }catch(err){ console.error(err); }
+      }
+      await persistCurrent();
+      render();
+    });
+  });
+
+  // delete photo buttons
+  app.querySelectorAll("[data-del-bijlage]").forEach(el=>{
+    el.addEventListener("click", async ()=>{
+      const i = parseInt(el.getAttribute("data-del-bijlage"));
+      currentInspection().bijlage_fotos.splice(i,1);
+      await persistCurrent(); render();
+    });
+  });
+  app.querySelectorAll("[data-del-waarneming-foto]").forEach(el=>{
+    el.addEventListener("click", async ()=>{
+      const [wi,pi] = el.getAttribute("data-del-waarneming-foto").split(":").map(Number);
+      currentInspection().waarnemingen[wi].fotos.splice(pi,1);
+      await persistCurrent(); render();
+    });
+  });
+}
+
+/* ===================== PDF generatie ===================== */
+async function generatePdf(insp){
+  if(typeof window.jspdf === "undefined"){
+    showToast("Geen internet: PDF-bibliotheek kon niet laden");
+    return;
+  }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:"mm", format:"a4"});
+  const pageW = 210, marginX = 16;
+  let y = 20;
+  const lineH = 6;
+  const maxW = pageW - marginX*2;
+
+  function ensureSpace(h=lineH){
+    if(y + h > 285){ doc.addPage(); y = 20; }
+  }
+  function heading(text){
+    ensureSpace(10);
+    doc.setFont(undefined,"bold"); doc.setFontSize(13);
+    doc.text(text, marginX, y); y += 8;
+    doc.setDrawColor(210); doc.line(marginX,y-4,pageW-marginX,y-4);
+    doc.setFont(undefined,"normal"); doc.setFontSize(10.5);
+  }
+  function kv(label, value){
+    if(value==null || value==="") return;
+    ensureSpace();
+    const lines = doc.splitTextToSize(`${label}: ${value}`, maxW);
+    lines.forEach(l=>{ ensureSpace(); doc.text(l, marginX, y); y+=lineH; });
+  }
+  async function addPhotos(photos, caption){
+    if(!photos || photos.length===0) return;
+    ensureSpace(6);
+    doc.setFont(undefined,"italic"); doc.setFontSize(9);
+    doc.text(caption, marginX, y); y+=5;
+    doc.setFont(undefined,"normal"); doc.setFontSize(10.5);
+    const w = 55, h = 42, gap = 4;
+    let x = marginX;
+    for(const src of photos){
+      if(x + w > pageW - marginX){ x = marginX; y += h + gap; }
+      ensureSpace(h+gap);
+      if(y===20 && x===marginX){ /* fresh page, fine */ }
+      try{ doc.addImage(src, "JPEG", x, y, w, h); }catch(e){}
+      x += w + gap;
+    }
+    y += h + gap;
+  }
+
+  // Titel
+  doc.setFont(undefined,"bold"); doc.setFontSize(16);
+  doc.text("Inspectierapport: Vocht- en Schimmelproblematiek", marginX, y); y+=10;
+  doc.setFont(undefined,"normal"); doc.setFontSize(10.5);
+
+  heading("1. Algemene woninggegevens");
+  kv("Adres", insp.algemeen.adres);
+  kv("Datum inspectie", fmtDate(insp.algemeen.datum));
+  kv("Inspecteur", insp.algemeen.inspecteur);
+  kv("Type woning", insp.algemeen.type_woning);
+  kv("Bouwjaar", insp.algemeen.bouwjaar);
+  kv("Renovaties/aanpassingen", insp.algemeen.renovaties);
+  y+=2;
+
+  heading("2. Waargenomen problematiek");
+  if(insp.waarnemingen.length===0){ kv("(geen waarnemingen geregistreerd)",""); }
+  for(let i=0;i<insp.waarnemingen.length;i++){
+    const w = insp.waarnemingen[i];
+    kv(`Waarneming ${i+1} — ${w.type}`, w.locatie);
+    kv("Beschrijving", w.beschrijving);
+    kv("Oppervlakte", w.oppervlakte);
+    await addPhotos(w.fotos, `Foto's bij waarneming ${i+1}`);
+    y+=1;
+  }
+
+  heading("3. Meetresultaten");
+  if(insp.metingen.length===0){ kv("(geen metingen geregistreerd)",""); }
+  for(let i=0;i<insp.metingen.length;i++){
+    const m = insp.metingen[i];
+    const dp = dauwpunt(parseFloat(m.ruimtetemp), parseFloat(m.rv));
+    kv(`Meetlocatie ${i+1}`, m.locatie);
+    kv("Temp. schimmelplek", m.temp_schimmelplek!==""? m.temp_schimmelplek+" °C":"");
+    kv("Temp. muur (schimmelvrij)", m.temp_muur_vrij!==""? m.temp_muur_vrij+" °C":"");
+    kv("Temp. raam/kozijn", m.temp_raam!==""? m.temp_raam+" °C":"");
+    kv("Ruimtetemperatuur", m.ruimtetemp!==""? m.ruimtetemp+" °C":"");
+    kv("Relatieve vochtigheid", m.rv!==""? m.rv+" %":"");
+    if(dp!=null){
+      const tOpp = parseFloat(m.temp_schimmelplek);
+      const risk = !isNaN(tOpp) && tOpp<=dp;
+      kv("Berekend dauwpunt", dp.toFixed(1)+" °C" + (risk? "  ⚠ condensatierisico (opp.temp ≤ dauwpunt)":""));
+    }
+    y+=1;
+  }
+
+  heading("4. Analyse bewonersgedrag");
+  kv("Ventilatie: frequentie/duur luchten", insp.bewoners.luchten_freq);
+  kv("Ventilatieroosters", insp.bewoners.roosters);
+  kv("Mechanische ventilatie gebruik", insp.bewoners.mech_ventilatie);
+  kv("Wasgoed drogen binnenshuis", insp.bewoners.wasgoed);
+  kv("Koken met afzuigkap", insp.bewoners.koken);
+  kv("Type verwarming (bewoner)", insp.bewoners.verwarming_type);
+  kv("Instelling dag", insp.bewoners.instelling_dag!==""? insp.bewoners.instelling_dag+" °C":"");
+  kv("Instelling nacht", insp.bewoners.instelling_nacht!==""? insp.bewoners.instelling_nacht+" °C":"");
+  kv("Gelijkmatig verwarmd", insp.bewoners.gelijkmatig);
+  kv("Meubilair tegen buitenmuur", insp.bewoners.meubels_muur);
+  kv("Opmerkingen gebruik ruimtes", insp.bewoners.gebruik_opm);
+
+  heading("5. Analyse ventilatiesysteem");
+  kv("Type", insp.ventilatiesysteem.type);
+  kv("Functioneert naar behoren", insp.ventilatiesysteem.functioneert);
+  kv("Onderhoud/staat", insp.ventilatiesysteem.onderhoud);
+
+  heading("6. Analyse verwarming");
+  kv("Type systeem", insp.verwarming.type);
+  kv("Efficiëntie/onderhoud", insp.verwarming.efficient);
+  kv("Warmteverdeling", insp.verwarming.warmteverdeling);
+
+  heading("7. Analyse isolatie");
+  kv("Dakisolatie", insp.isolatie.dak);
+  kv("Muurisolatie", insp.isolatie.muur);
+  kv("Vloerisolatie", insp.isolatie.vloer);
+  kv("Beglazing", insp.isolatie.beglazing);
+  kv("Koudebruggen", insp.isolatie.koudebruggen);
+
+  heading("8. Conclusie: mogelijke oorzaken");
+  const oorzaakLabels = { condensatie:"Condensatie door te hoge RV", isolatie:"Slechte isolatie / koudebruggen", bouwkundig:"Bouwkundige gebreken", combinatie:"Combinatie van factoren" };
+  const gekozen = insp.conclusie.oorzaken.map(k=>oorzaakLabels[k]).join(", ");
+  kv("Aangevinkte oorzaken", gekozen || "(geen aangevinkt)");
+  kv("Toelichting", insp.conclusie.toelichting);
+
+  heading("9. Aanbevelingen en vervolgstappen");
+  kv("Directe maatregelen", insp.aanbevelingen.direct);
+  kv("Technische aanpassingen", insp.aanbevelingen.technisch);
+  kv("Bouwkundige herstelwerkzaamheden", insp.aanbevelingen.bouwkundig);
+  kv("Schimmelverwijdering advies", insp.aanbevelingen.schimmelverwijdering);
+  kv("Vervolgonderzoek", insp.aanbevelingen.vervolgonderzoek);
+  kv("Monitoring", insp.aanbevelingen.monitoring);
+
+  if(insp.bijlage_fotos.length>0){
+    heading("10. Bijlagen: overige foto's");
+    await addPhotos(insp.bijlage_fotos, "Algemene foto's");
+  }
+
+  const safeAddr = (insp.algemeen.adres||"inspectie").replace(/[^a-z0-9]+/gi,"_").slice(0,40);
+  const fname = `Inspectierapport_${safeAddr}_${insp.algemeen.datum||""}.pdf`;
+  doc.save(fname);
+  showToast("PDF opgeslagen: " + fname);
+}
+
+init();
+</script>
+</body>
+</html>
