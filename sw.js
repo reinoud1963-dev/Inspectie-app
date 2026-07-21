@@ -1,4 +1,4 @@
-const CACHE_NAME = "inspectie-app-v1";
+const CACHE_NAME = "inspectie-app-v2";
 const ASSETS = [
   "./index.html",
   "./manifest.json",
