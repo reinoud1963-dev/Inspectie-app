@@ -181,6 +181,16 @@
   .detail-actions{display:flex;gap:10px;margin-bottom:16px;}
   .detail-actions .btn{flex:none;padding:10px 16px;font-size:13.5px;}
 
+  .protocol-ref{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:16px;background:#FAFBFC;}
+  .protocol-ref summary{font-weight:600;font-size:14px;color:var(--teal-dark);cursor:pointer;}
+  .protocol-ref table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px;}
+  .protocol-ref th,.protocol-ref td{border:1px solid var(--line);padding:6px 7px;text-align:left;vertical-align:top;}
+  .protocol-ref th{background:#EEF2F4;font-size:11.5px;}
+  .protocol-ref .controlepunten{margin-top:12px;font-size:12.5px;padding-left:18px;}
+  .protocol-ref .controlepunten li{margin-bottom:5px;}
+  .protocol-ref .slotconclusie{margin-top:10px;font-size:12.5px;font-style:italic;color:var(--ink-soft);}
+  .group-label{font-size:11.5px;font-weight:600;color:var(--ink-soft);margin:0 0 4px 0;}
+
   ::selection{background:var(--teal);color:#fff;}
 </style>
 </head>
@@ -300,13 +310,13 @@ function blankInspection(){
     status: "concept",
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
-    algemeen: { adres:"", datum:new Date().toISOString().slice(0,10), inspecteur:"", type_woning:"", bouwjaar:"", renovaties:"" },
+    algemeen: { adres:"", huisnummer:"", woonplaats:"", datum:new Date().toISOString().slice(0,10), inspecteur:"", type_woning:"", bouwjaar:"", renovaties:"" },
     waarnemingen: [],
     metingen: [],
     bewoners: { luchten_freq:"", roosters:"", mech_ventilatie:"", wasgoed:"", koken:"", verwarming_type:"", instelling_dag:"", instelling_nacht:"", gelijkmatig:"", meubels_muur:"", gebruik_opm:"" },
     ventilatiesysteem: { type:"", functioneert:"", onderhoud:"" },
     verwarming: { type:"", efficient:"", warmteverdeling:"" },
-    isolatie: { dak:"", muur:"", vloer:"", beglazing:"", koudebruggen:"" },
+    isolatie: { dak:"", muur:"", vloer:"", beglazing:"", koudebruggen:[], koudebruggen_toelichting:"" },
     conclusie: { oorzaken:[], toelichting:"" },
     aanbevelingen: { direct:"", technisch:"", bouwkundig:"", schimmelverwijdering:"", vervolgonderzoek:"", monitoring:"" },
     bijlage_fotos: []
@@ -453,6 +463,141 @@ function escapeHtml(s){
 }
 function escapeAttr(s){ return escapeHtml(s); }
 
+/* ===================== Keuzelijsten (dropdowns / multi-select) ===================== */
+const WONING_TYPE_GROUPS = [
+  { label:"Appartementen (gestapelde bouw)", options:[
+    {v:"Studio", d:"Eén grote kamer die dient als woonkamer, slaapkamer en keuken."},
+    {v:"Standaard appartement", d:"Een woning in een groter gebouw waarbij je voorzieningen (zoals een hal of lift) deelt."},
+    {v:"Maisonnette", d:"Een appartement verdeeld over twee of meer verdiepingen."},
+    {v:"Penthouse", d:"Een luxe appartement op de bovenste verdieping van een gebouw."},
+    {v:"Beneden- en bovenwoning", d:"Een huis dat deelt in een gebouw, waarbij je op de begane grond (beneden) of op een hogere verdieping (boven) woont."}
+  ]},
+  { label:"Eengezinswoningen (grondgebonden)", options:[
+    {v:"Tussenwoning (rijtjeshuis)", d:"Een huis dat aan beide kanten vastzit aan andere huizen."},
+    {v:"Hoekwoning", d:"Het laatste huis in een rij, dat alleen aan één kant vastzit aan de buren."},
+    {v:"Twee-onder-één-kapwoning", d:"Twee huizen die door middel van één muur in het midden aan elkaar vastzitten."},
+    {v:"Vrijstaande woning", d:"Een huis dat helemaal losstaat en geen muren deelt met andere gebouwen."},
+    {v:"Geschakelde woning", d:"Huizen die via een garage of berging aan elkaar vastzitten."}
+  ]},
+  { label:"Speciale en gelijkvloerse woningen", options:[
+    {v:"Bungalow", d:"Een huis waarvan alle kamers en voorzieningen op één enkele verdieping liggen."},
+    {v:"Drive-in woning", d:"Een woning waarbij de garage op de begane grond zit en de woonruimte op de eerste verdieping."},
+    {v:"Tiny house", d:"Een heel klein, vrijstaand huisje dat slim is ingedeeld."},
+    {v:"Woning met bedrijfsruimte", d:"Een pand waarin je woont én werkt."},
+    {v:"Woonboot", d:"Een permanente woning die op het water drijft."}
+  ]}
+];
+const VERWARMING_TYPE_GROUPS = [
+  { label:"Centrale verwarming", options:[
+    {v:"Cv-ketel", d:"Werkt op gas. Het water wordt warm gemaakt en gaat naar radiatoren of vloerverwarming."},
+    {v:"Warmtepomp", d:"Haalt warmte uit de buitenlucht of de bodem."},
+    {v:"Hybride warmtepomp", d:"Werkt samen met een cv-ketel op gas. De warmtepomp doet het meeste werk."}
+  ]},
+  { label:"Lokale verwarming", options:[
+    {v:"Infraroodpaneel", d:"Geeft stralingswarmte af. Verwarmt objecten in plaats van de lucht."},
+    {v:"Houtkachel of pelletkachel", d:"Verbrandt hout of houtkorrels."}
+  ]},
+  { label:"Lokale elektrische verwarming", options:[
+    {v:"Convector- of ventilatorkachel", d:"Blaast warme lucht een ruimte in."},
+    {v:"Oliegevulde radiator", d:"Werkt op stroom en verwarmt olie die door het apparaat stroomt."}
+  ]},
+  { label:"Aflevering van warmte", options:[
+    {v:"Radiatoren", d:"Hangen aan de muur. Geven warme lucht af (convectie)."},
+    {v:"Vloerverwarming", d:"Ligt in de vloer. Geeft een gelijkmatige stralingswarmte af."},
+    {v:"Wand- of plafondverwarming", d:"Zit verstopt in de muur of het plafond."}
+  ]},
+  { label:"Levering van buitenaf", options:[
+    {v:"Stadsverwarming", d:"Warm water via ondergrondse leidingen vanuit een centrale fabriek."},
+    {v:"Blokverwarming", d:"Eén grote ketel in een gebouw die meerdere woningen verwarmt."}
+  ]}
+];
+function groupsToDescMap(groups){
+  const m = {};
+  groups.forEach(g=> g.options.forEach(o=> m[o.v]=o.d));
+  return m;
+}
+const WONING_TYPE_DESC = groupsToDescMap(WONING_TYPE_GROUPS);
+const VERWARMING_TYPE_DESC = groupsToDescMap(VERWARMING_TYPE_GROUPS);
+
+const LOCATIE_OPTIONS = ["Woonkamer","Woonkamer voorzijde","Woonkamer achterzijde","Slaapkamer","Slaapkamer voorzijde","Slaapkamer achterzijde","Badkamer","Hal of entree","Overloop","Zolder","Keuken","Toilet","Bijkeuken","Berging"];
+
+const KOUDEBRUG_GROUPS = [
+  { label:"Vloeren en muren", options:["Aansluiting vloer op de gevel","Open spouwmuren","Kruipruimte"] },
+  { label:"Ramen en deuren", options:["Raamkozijnen","Vensterbanken","Dorpels"] },
+  { label:"Daken", options:["Dakranden en goten","Dakkapellen","Dakramen"] },
+  { label:"Constructie", options:["Balkons en galerijen","Leidingen en schachten"] }
+];
+
+const WAARNEMING_TYPES = ["Schimmel","Vocht","Geur","Condensatie"];
+
+function selectField(label, path, groups, value, opts={}){
+  const disabled = opts.disabled ? "disabled" : "";
+  let optionsHtml = `<option value="">— kies —</option>`;
+  if(Array.isArray(groups) && groups.length && typeof groups[0]==="string"){
+    optionsHtml += groups.map(o=>`<option value="${escapeAttr(o)}" ${value===o?"selected":""}>${o}</option>`).join("");
+  } else {
+    optionsHtml += groups.map(g=>`<optgroup label="${escapeAttr(g.label)}">${
+      g.options.map(o=>`<option value="${escapeAttr(o.v)}" ${value===o.v?"selected":""}>${o.v}</option>`).join("")
+    }</optgroup>`).join("");
+  }
+  if(opts.extraOption){
+    optionsHtml += `<option value="${escapeAttr(opts.extraOption)}" ${value===opts.extraOption?"selected":""}>${opts.extraOption}</option>`;
+  }
+  let descHtml = "";
+  if(opts.descMap && value && opts.descMap[value]){
+    descHtml = `<div class="hint">${escapeHtml(opts.descMap[value])}</div>`;
+  }
+  return `<div class="field"><label>${label}</label><select data-path="${path}" ${disabled}>${optionsHtml}</select>${descHtml}</div>`;
+}
+
+function multiChoiceField(label, path, groups, values, opts={}){
+  values = values || [];
+  const disabled = !!opts.disabled;
+  function renderBtns(list){
+    return list.map(item=>{
+      const v = typeof item==="string" ? item : item.v;
+      const sel = values.includes(v) ? "selected" : "";
+      return `<button type="button" class="choice-btn ${sel}" data-multichoice-path="${path}" data-multichoice-val="${escapeAttr(v)}" ${disabled?"disabled":""}>${v}</button>`;
+    }).join("");
+  }
+  let inner;
+  if(Array.isArray(groups) && groups.length && typeof groups[0]==="string"){
+    inner = `<div class="choice-group">${renderBtns(groups)}</div>`;
+  } else {
+    inner = groups.map(g=>`<div style="margin-bottom:8px;"><div class="group-label">${g.label}</div><div class="choice-group">${renderBtns(g.options)}</div></div>`).join("");
+  }
+  return `<div class="field"><label>${label}</label>${inner}</div>`;
+}
+
+function renderProtocolReferentie(){
+  const rows = [
+    ["In een buitenhoek van de kamer (verticale stroken, hoek voelt koud aan)","Bouwkundig: koudebrug of gebrekkige isolatie. Oppervlaktetemp. vaak &lt; 12–13°C.","Binnenzijde isoleren met capillair actief systeem (bv. calciumsilicaat, 20-30 mm); dampopen afwerken; ventilatie controleren."],
+    ["Net boven de plint / onderzijde wand (natte plinten, muffe geur)","Koudebrug bij vloeroplegging óf optrekkend vocht uit fundering/kruipruimte.","Bij koudebrug: thermische plintisolatie (30–50 cm hoog). Bij optrekkend vocht: vochtwering/injecteren of waterdichte laag herstellen."],
+    ["Rond ramen, kozijnen of dagkanten (condens op glasranden)","Dunne wanddelen, gebrek aan isolatie achter aftimmering of slechte kierdichting.","Isolerende dagkantplaten (10–20 mm); luchtdicht maar dampopen afwerken; bij renovatie isolerend stelkozijn."],
+    ["Horizontale stroken halverwege de wand (vaak op dezelfde hoogte in meerdere woningen)","Constructieve betonband of latei die door de isolatie heen steekt (koudebrug).","Lokaal binnenisoleren van de betonband en laten aansluiten op omliggende isolatie."],
+    ["Grote wandvlakken, diffuus verspreid (vaak hele gevelwand)","Bewonersgedrag: te lage stooktemperatuur (&lt;15-18°C) i.c.m. hoge luchtvochtigheid (&gt;60-70%).","Minimaal 15-18°C stoken in alle ruimtes; 24/7 ventileren (roosters open); vochtproductie beperken."],
+    ["Schimmel achter meubels (kast/bed tegen buitenmuur)","Koude buitenmuur en gebrek aan luchtcirculatie door te krappe meubelplaatsing.","Meubels minimaal 10 cm van de wand plaatsen zodat warme lucht de wand kan drogen."],
+    ["Muffe lucht/rioollucht en vocht op begane grond","Onderdruk trekt lucht uit kruipruimte aan door gebrek aan toevoerroosters ('stofzuiger-effect').","Structureel: ventilatieroosters in kozijnen aanbrengen. Direct: kruipluik en meterkastvloer luchtdicht afsluiten."]
+  ];
+  const tableRows = rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+  return `
+    <details class="protocol-ref">
+      <summary>Protocol referentie: constatering → oorzaak → oplossing</summary>
+      <table>
+        <tr><th>Constatering</th><th>Waarschijnlijke oorzaak</th><th>Bewezen oplossing / advies</th></tr>
+        ${tableRows}
+      </table>
+      <ol class="controlepunten">
+        <li><b>Relatieve vochtigheid (RV):</b> gemeten met thermo-hygrometer. RV &gt; 60-70% duidt op verhoogd risico door ventilatietekort of bewonersgedrag.</li>
+        <li><b>Oppervlaktetemperatuur:</b> gemeten met infraroodthermometer. Oppervlak &lt; 13°C geeft hoog risico op condensatie. Verschil &gt; 3°C t.o.v. rest van de muur bewijst een koudebrug.</li>
+        <li><b>Dauwpunt-check:</b> schimmel kan al groeien bij RV van 80% aan het muuroppervlak, nog vóór zichtbare condensdruppels (100% RV).</li>
+        <li><b>Ventilatiedebiet:</b> meten of mechanische ventilatie de benodigde hoeveelheid lucht afzuigt (bv. 75 m³/uur in de keuken).</li>
+      </ol>
+      <div class="slotconclusie">Wijs bewonersgedrag pas als hoofdoorzaak aan als metingen aantonen dat de wanden warm genoeg zijn (&gt;15°C) en er geen bouwkundige gebreken zoals lekkages aanwezig zijn.</div>
+    </details>
+  `;
+}
+
 function sectionWrap(eyebrow, title, inner){
   return `<div class="section-card"><div class="section-eyebrow">${eyebrow}</div><h2 class="section-title">${title}</h2>${inner}</div>`;
 }
@@ -461,11 +606,15 @@ function renderSectionBody(insp, idx, readonly){
   const d = ["text","number","date","textarea"]; // unused, placeholder
   switch(idx){
     case 0: return sectionWrap("1","Algemene woninggegevens", `
-      ${field("Adres","algemeen.adres",insp.algemeen.adres,{disabled:readonly})}
+      <div class="row2">
+        ${field("Adres (straat)","algemeen.adres",insp.algemeen.adres,{disabled:readonly})}
+        ${field("Huisnummer","algemeen.huisnummer",insp.algemeen.huisnummer,{disabled:readonly})}
+      </div>
+      ${field("Woonplaats","algemeen.woonplaats",insp.algemeen.woonplaats,{disabled:readonly})}
       ${field("Datum van inspectie","algemeen.datum",insp.algemeen.datum,{type:"date",disabled:readonly})}
       ${field("Naam inspecteur","algemeen.inspecteur",insp.algemeen.inspecteur,{disabled:readonly})}
       <div class="row2">
-        ${field("Type woning","algemeen.type_woning",insp.algemeen.type_woning,{disabled:readonly,hint:"bv. appartement, eengezinswoning"})}
+        ${selectField("Type woning","algemeen.type_woning",WONING_TYPE_GROUPS,insp.algemeen.type_woning,{disabled:readonly,descMap:WONING_TYPE_DESC})}
         ${field("Bouwjaar","algemeen.bouwjaar",insp.algemeen.bouwjaar,{type:"number",disabled:readonly})}
       </div>
       ${field("Recente renovaties/aanpassingen","algemeen.renovaties",insp.algemeen.renovaties,{type:"textarea",disabled:readonly,hint:"bv. nieuwe ramen, spouwmuurisolatie"})}
@@ -488,7 +637,7 @@ function renderSectionBody(insp, idx, readonly){
       ${choiceField("Wasgoed drogen binnenshuis","bewoners.wasgoed",["Ja, regelmatig","Soms","Nee"],insp.bewoners.wasgoed)}
       ${choiceField("Koken met afzuigkap","bewoners.koken",["Altijd","Soms","Nooit"],insp.bewoners.koken)}
       <h3 style="font-size:14px;color:var(--ink-soft);margin:16px 0 8px 0;">Verwarmingsgedrag</h3>
-      ${field("Type verwarming","bewoners.verwarming_type",insp.bewoners.verwarming_type,{disabled:readonly,hint:"bv. CV met radiatoren"})}
+      ${selectField("Type verwarming","bewoners.verwarming_type",VERWARMING_TYPE_GROUPS,insp.bewoners.verwarming_type,{disabled:readonly,descMap:VERWARMING_TYPE_DESC})}
       <div class="row2">
         ${field("Instelling dag (°C)","bewoners.instelling_dag",insp.bewoners.instelling_dag,{type:"number",disabled:readonly})}
         ${field("Instelling nacht (°C)","bewoners.instelling_nacht",insp.bewoners.instelling_nacht,{type:"number",disabled:readonly})}
@@ -504,7 +653,7 @@ function renderSectionBody(insp, idx, readonly){
       ${field("Onderhoud / staat van het systeem","ventilatiesysteem.onderhoud",insp.ventilatiesysteem.onderhoud,{type:"textarea",disabled:readonly,hint:"bv. verstopping, vervuiling, laatste onderhoudsdatum"})}
     `);
     case 5: return sectionWrap("6","Analyse verwarming", `
-      ${field("Type verwarmingssysteem","verwarming.type",insp.verwarming.type,{disabled:readonly})}
+      ${selectField("Type verwarmingssysteem","verwarming.type",VERWARMING_TYPE_GROUPS,insp.verwarming.type,{disabled:readonly,descMap:VERWARMING_TYPE_DESC})}
       ${choiceField("Efficiëntie / recent onderhoud","verwarming.efficient",["Goed","Matig","Slecht/onbekend"],insp.verwarming.efficient)}
       ${field("Warmteverdeling","verwarming.warmteverdeling",insp.verwarming.warmteverdeling,{type:"textarea",disabled:readonly,hint:"bv. sommige radiatoren worden minder warm"})}
     `);
@@ -513,10 +662,12 @@ function renderSectionBody(insp, idx, readonly){
       ${field("Muurisolatie","isolatie.muur",insp.isolatie.muur,{disabled:readonly,hint:"spouwmuur / voorzetwand"})}
       ${field("Vloerisolatie","isolatie.vloer",insp.isolatie.vloer,{disabled:readonly})}
       ${choiceField("Beglazing","isolatie.beglazing",["Enkel","Dubbel","HR++/HR+++"],insp.isolatie.beglazing)}
-      ${field("Koudebruggen","isolatie.koudebruggen",insp.isolatie.koudebruggen,{type:"textarea",disabled:readonly,hint:"bv. balkonaansluiting, raamkozijnen"})}
+      ${multiChoiceField("Koudebruggen (meerdere mogelijk)","isolatie.koudebruggen",KOUDEBRUG_GROUPS,insp.isolatie.koudebruggen||[],{disabled:readonly})}
+      ${field("Toelichting koudebruggen","isolatie.koudebruggen_toelichting",insp.isolatie.koudebruggen_toelichting,{type:"textarea",disabled:readonly,hint:"bv. exacte locatie, gemeten temperatuurverschil"})}
     `);
     case 7: return sectionWrap("8","Conclusie: mogelijke oorzaken", renderConclusie(insp,readonly));
     case 8: return sectionWrap("9","Aanbevelingen en vervolgstappen", `
+      ${renderProtocolReferentie()}
       ${field("Directe maatregelen (bewoner)","aanbevelingen.direct",insp.aanbevelingen.direct,{type:"textarea",disabled:readonly,hint:"ventilatie, wasgoed, verwarming, meubels"})}
       ${field("Technische aanpassingen","aanbevelingen.technisch",insp.aanbevelingen.technisch,{type:"textarea",disabled:readonly,hint:"ventilatiesysteem, verwarming, isolatie"})}
       ${field("Bouwkundige herstelwerkzaamheden","aanbevelingen.bouwkundig",insp.aanbevelingen.bouwkundig,{type:"textarea",disabled:readonly})}
@@ -538,11 +689,13 @@ function renderSectionBody(insp, idx, readonly){
 }
 
 function renderWaarneming(w,i,readonly){
+  const isAnders = w.locatie === "Anders (zelf invullen)";
   return `
     <div class="subcard">
       ${readonly?"":`<button type="button" class="remove-item" data-remove-waarneming="${i}">Verwijder</button>`}
-      ${choiceField(`Type waarneming #${i+1}`,`waarnemingen.${i}.type`,["Schimmel","Vocht","Geur","Condensatie"],w.type)}
-      ${field("Locatie","waarnemingen."+i+".locatie",w.locatie,{disabled:readonly,hint:"bv. noordelijke muur slaapkamer"})}
+      ${multiChoiceField(`Type waarneming #${i+1} (meerdere mogelijk)`,`waarnemingen.${i}.types`,WAARNEMING_TYPES,w.types||[],{disabled:readonly})}
+      ${selectField("Locatie","waarnemingen."+i+".locatie",LOCATIE_OPTIONS,w.locatie,{disabled:readonly,extraOption:"Anders (zelf invullen)"})}
+      ${isAnders ? field("Locatie (zelf omschrijven)","waarnemingen."+i+".locatie_detail",w.locatie_detail,{disabled:readonly}) : ""}
       ${field("Beschrijving","waarnemingen."+i+".beschrijving",w.beschrijving,{type:"textarea",disabled:readonly,hint:"kleur, aard, uiterlijk"})}
       ${field("Geschatte oppervlakte","waarnemingen."+i+".oppervlakte",w.oppervlakte,{disabled:readonly,hint:"bv. 0,5 m²"})}
       <div class="photo-row">
@@ -586,6 +739,7 @@ function renderConclusie(insp, readonly){
     {key:"condensatie", label:"Condensatie door te hoge RV", sub:"onvoldoende ventilatie en/of te veel vochtproductie"},
     {key:"isolatie", label:"Slechte isolatie / koudebruggen", sub:"koude oppervlakken waar condensatie sneller optreedt"},
     {key:"bouwkundig", label:"Bouwkundige gebreken", sub:"optrekkend/doorslaand vocht, lekkages"},
+    {key:"gebruikersgedrag", label:"Gebruikersgedrag", sub:"te lage stooktemperatuur, onvoldoende ventileren, meubels tegen buitenmuur"},
     {key:"combinatie", label:"Combinatie van factoren", sub:"meerdere oorzaken samen"}
   ];
   const rows = opties.map(o=>{
@@ -675,7 +829,7 @@ function bindGlobalEvents(){
   // add/remove dynamic items
   const addW = app.querySelector("[data-add-waarneming]");
   if(addW) addW.addEventListener("click", async ()=>{
-    currentInspection().waarnemingen.push({type:"Schimmel",locatie:"",beschrijving:"",oppervlakte:"",fotos:[]});
+    currentInspection().waarnemingen.push({types:["Schimmel"],locatie:"",locatie_detail:"",beschrijving:"",oppervlakte:"",fotos:[]});
     await persistCurrent(); render();
   });
   app.querySelectorAll("[data-remove-waarneming]").forEach(el=>{
@@ -699,15 +853,11 @@ function bindGlobalEvents(){
   });
 
   // text/number/date/textarea inputs -> live bind (on input) + persist (on blur/change)
-  app.querySelectorAll("[data-path]").forEach(el=>{
+  app.querySelectorAll("input[data-path],textarea[data-path]").forEach(el=>{
     el.addEventListener("input", ()=>{
       const insp = currentInspection();
       if(!insp) return;
       setByPath(insp, el.getAttribute("data-path"), el.value);
-      // live-update dewpoint / header without full re-render for text fields to keep focus
-      if(el.getAttribute("data-path").includes("metingen")){
-        // re-render only on blur to avoid focus loss; dewpoint recalculated then
-      }
     });
     el.addEventListener("blur", async ()=>{
       await persistCurrent();
@@ -717,7 +867,18 @@ function bindGlobalEvents(){
     });
   });
 
-  // choice buttons
+  // select dropdowns -> persist + full re-render immediately (needed for dependent UI: description hints, "anders" field)
+  app.querySelectorAll("select[data-path]").forEach(el=>{
+    el.addEventListener("change", async ()=>{
+      const insp = currentInspection();
+      if(!insp) return;
+      setByPath(insp, el.getAttribute("data-path"), el.value);
+      await persistCurrent();
+      render();
+    });
+  });
+
+  // choice buttons (single-select toggle)
   app.querySelectorAll("[data-choice-path]").forEach(el=>{
     el.addEventListener("click", async ()=>{
       const path = el.getAttribute("data-choice-path");
@@ -725,6 +886,21 @@ function bindGlobalEvents(){
       const insp = currentInspection();
       const cur = getByPath(insp, path);
       setByPath(insp, path, cur===val ? "" : val);
+      await persistCurrent();
+      render();
+    });
+  });
+
+  // multi-choice buttons (toggle membership in an array — meerdere keuzes mogelijk)
+  app.querySelectorAll("[data-multichoice-path]").forEach(el=>{
+    el.addEventListener("click", async ()=>{
+      const path = el.getAttribute("data-multichoice-path");
+      const val = el.getAttribute("data-multichoice-val");
+      const insp = currentInspection();
+      let arr = getByPath(insp, path);
+      if(!Array.isArray(arr)){ arr = []; setByPath(insp, path, arr); }
+      const idx = arr.indexOf(val);
+      if(idx===-1) arr.push(val); else arr.splice(idx,1);
       await persistCurrent();
       render();
     });
@@ -837,6 +1013,8 @@ async function generatePdf(insp){
 
   heading("1. Algemene woninggegevens");
   kv("Adres", insp.algemeen.adres);
+  kv("Huisnummer", insp.algemeen.huisnummer);
+  kv("Woonplaats", insp.algemeen.woonplaats);
   kv("Datum inspectie", fmtDate(insp.algemeen.datum));
   kv("Inspecteur", insp.algemeen.inspecteur);
   kv("Type woning", insp.algemeen.type_woning);
@@ -848,7 +1026,9 @@ async function generatePdf(insp){
   if(insp.waarnemingen.length===0){ kv("(geen waarnemingen geregistreerd)",""); }
   for(let i=0;i<insp.waarnemingen.length;i++){
     const w = insp.waarnemingen[i];
-    kv(`Waarneming ${i+1} — ${w.type}`, w.locatie);
+    const typesStr = (w.types && w.types.length) ? w.types.join(", ") : "";
+    const locStr = w.locatie === "Anders (zelf invullen)" ? (w.locatie_detail || "Anders") : w.locatie;
+    kv(`Waarneming ${i+1} — ${typesStr}`, locStr);
     kv("Beschrijving", w.beschrijving);
     kv("Oppervlakte", w.oppervlakte);
     await addPhotos(w.fotos, `Foto's bij waarneming ${i+1}`);
@@ -902,10 +1082,11 @@ async function generatePdf(insp){
   kv("Muurisolatie", insp.isolatie.muur);
   kv("Vloerisolatie", insp.isolatie.vloer);
   kv("Beglazing", insp.isolatie.beglazing);
-  kv("Koudebruggen", insp.isolatie.koudebruggen);
+  kv("Koudebruggen", (insp.isolatie.koudebruggen||[]).join(", "));
+  kv("Toelichting koudebruggen", insp.isolatie.koudebruggen_toelichting);
 
   heading("8. Conclusie: mogelijke oorzaken");
-  const oorzaakLabels = { condensatie:"Condensatie door te hoge RV", isolatie:"Slechte isolatie / koudebruggen", bouwkundig:"Bouwkundige gebreken", combinatie:"Combinatie van factoren" };
+  const oorzaakLabels = { condensatie:"Condensatie door te hoge RV", isolatie:"Slechte isolatie / koudebruggen", bouwkundig:"Bouwkundige gebreken", gebruikersgedrag:"Gebruikersgedrag", combinatie:"Combinatie van factoren" };
   const gekozen = insp.conclusie.oorzaken.map(k=>oorzaakLabels[k]).join(", ");
   kv("Aangevinkte oorzaken", gekozen || "(geen aangevinkt)");
   kv("Toelichting", insp.conclusie.toelichting);
