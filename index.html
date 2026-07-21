@@ -73,6 +73,10 @@
   }
   .status-concept{background:var(--amber-soft);color:var(--amber);}
   .status-afgerond{background:#E1F3EE;color:var(--teal-dark);}
+  .list-del-btn{
+    background:none;border:none;color:#B8C2CA;font-size:17px;padding:6px;cursor:pointer;flex-shrink:0;line-height:1;
+  }
+  .list-del-btn:active{color:var(--danger);}
   .fab{
     position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
     max-width:608px;width:calc(100% - 32px);
@@ -376,6 +380,7 @@ function renderList(){
             <div class="meta">${fmtDate(i.algemeen.datum)} · gewijzigd ${fmtDate(i.updatedAt)}</div>
           </div>
           ${pill}
+          <button type="button" class="list-del-btn" data-delete-list="${i.id}" aria-label="Verwijderen">🗑</button>
         </div>`;
     }).join("");
   }
@@ -776,6 +781,20 @@ function bindGlobalEvents(){
       if(insp.status==="concept"){ state.screen="wizard"; state.step=0; }
       else { state.screen="detail"; }
       render();
+    });
+  });
+
+  app.querySelectorAll("[data-delete-list]").forEach(el=>{
+    el.addEventListener("click", async (e)=>{
+      e.stopPropagation();
+      const id = el.getAttribute("data-delete-list");
+      const insp = state.inspections.find(i=>i.id===id);
+      const label = insp && insp.algemeen.adres ? `"${insp.algemeen.adres}"` : "dit concept";
+      if(confirm(`${label} definitief verwijderen? Dit kan niet ongedaan gemaakt worden.`)){
+        await dbDelete(id);
+        state.inspections = state.inspections.filter(i=>i.id!==id);
+        render();
+      }
     });
   });
 
